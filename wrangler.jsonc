@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "afiliados-automatico",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-04",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "afiliados-automatico-db",
+      "database_id": "COLE_AQUI_O_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": { "crons": ["0 12 * * *"] }
+}
