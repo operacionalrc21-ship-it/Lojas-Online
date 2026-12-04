@@ -3,19 +3,12 @@ export interface Env {
   ADMIN_TOKEN?: string;
 }
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type,Authorization"
-};
-
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store",
-      ...cors
     }
   });
 }
@@ -32,15 +25,49 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 async function readBody(request: Request): Promise<Record<string, unknown> | null> {
   const contentType = request.headers.get("Content-Type") || "";
-  const length = Number(request.headers.get("Content-Length") || 0);
+  const lengthHeader = request.headers.get("Content-Length");
 
-  if (!contentType.toLowerCase().includes("application/json")) return null;
-  if (length > 32768) return null;
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) return null;
+
+  if (lengthHeader !== null) {
+    if (!/^\d+$/.test(lengthHeader) || Number(lengthHeader) > 32768) return null;
+  }
+
+  if (!request.body) return null;
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
 
   try {
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).length > 32768) return null;
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
 
+      total += part.value.byteLength;
+      if (total > 32768) {
+        await reader.cancel();
+        return null;
+      }
+
+      chunks.push(part.value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+
+  try {
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+
+    const raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes);
     const body: unknown = JSON.parse(raw);
     return isObject(body) ? body : null;
   } catch {
@@ -70,9 +97,13 @@ function optionalNumber(value: unknown, max: number): number | null | undefined 
 }
 
 async function log(env: Env, level: string, message: string): Promise<void> {
-  await env.DB.prepare(
-    "INSERT INTO logs(level,message) VALUES(?,?)"
-  ).bind(level, message.slice(0, 500)).run();
+  try {
+    await env.DB.prepare(
+      "INSERT INTO logs(level,message) VALUES(?,?)"
+    ).bind(level, message.slice(0, 500)).run();
+  } catch {
+    // Falha de log nao deve invalidar uma operacao ja concluida.
+  }
 }
 
 const dashboard = `<!doctype html>
@@ -144,7 +175,7 @@ load();
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === "OPTIONS") {
-      return new Response(null, { headers: cors });
+      return new Response(null, { status: 204 });
     }
 
     try {
