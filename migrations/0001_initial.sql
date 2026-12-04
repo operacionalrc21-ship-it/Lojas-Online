@@ -1,4 +1,4 @@
-﻿PRAGMA foreign_keys = ON;
+PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS products (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -22,9 +22,9 @@ CREATE TABLE IF NOT EXISTS channels (
 );
 
 INSERT OR IGNORE INTO channels(channel, account_type, status, notes) VALUES
-('instagram','personal','blocked','Conta pessoal: migrar para profissional e autorizar API oficial'),
-('facebook_page','personal_profile','blocked','Perfil pessoal: criar/selecionar PÃ¡gina para publicaÃ§Ã£o por API'),
-('tiktok','creator','pending_approval','Exige app, autorizaÃ§Ã£o e auditoria para posts pÃºblicos');
+('instagram','personal','blocked','Conta pessoal mantida; publicação automática desativada'),
+('facebook_page','business_page','blocked','Página comercial; publicação bloqueada até autorização oficial da Página'),
+('tiktok','creator','pending_approval','Exige aplicativo, autorização e auditoria para publicações públicas');
 
 CREATE TABLE IF NOT EXISTS posts (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
