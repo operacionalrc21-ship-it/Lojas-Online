@@ -79,7 +79,7 @@ O Cron está configurado para rodar diariamente às 12:00 UTC (09:00 no horário
 - `POST /api/queue` (Bearer ADMIN_TOKEN)
 
 ## GitHub Actions
-Adicione os secrets `ADMIN_TOKEN`, `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` no repositório. O workflow instala `ADMIN_TOKEN` como secret do Worker antes do deploy em push na `main`. O token Cloudflare deve ter permissão de editar Workers e acessar D1 conforme necessário.
+Adicione os secrets `ADMIN_TOKEN`, `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` no repositório. O workflow valida `ADMIN_TOKEN`, faz o deploy do Worker e então instala o token como secret do Worker. Essa ordem também permite o primeiro deploy, quando o Worker ainda não existe. Até a instalação do secret, os endpoints administrativos permanecem não autorizados. O token Cloudflare deve ter permissão de editar Workers e acessar D1 conforme necessário.
 
 ## Observação
 O sistema não garante vendas nem comissões. Valores, disponibilidade, regras e atribuição de comissão dependem dos programas de afiliados. Consulte sempre os termos oficiais e use links/canais autorizados.
