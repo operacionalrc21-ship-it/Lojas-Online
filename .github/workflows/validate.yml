@@ -1,0 +1,30 @@
+name: Validar projeto
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - main
+      - integracao/starter-afiliados-automaticos
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Validar TypeScript
+        run: npx tsc --noEmit
+      - name: Validar Worker sem publicar
+        run: npx wrangler deploy --dry-run
